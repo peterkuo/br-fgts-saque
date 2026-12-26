@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="BR FGTS &amp; Saque-Aniversário — Brazil FGTS 8% monthly balance projection and official 7-tier Saque-Aniversário withdrawal calculator.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="BR FGTS &amp; Saque-Aniversário">
+  <meta property="og:description" content="Project your Brazil FGTS balance at 8% monthly deposit and calculate the exact 7-tier Saque-Aniversário withdrawal offline.">
+  <title>BR FGTS &amp; Saque-Aniversário</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">BR FGTS &amp; Saque-Aniversário</strong>
+          <span class="region-badge" data-text="regionBadge">Brazil · BR</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Projected Saque-Aniversário</span>
+        <span id="tierPill" class="status-pill">Tier 4 · 20% + R$ 650</span>
+      </div>
+      <div class="hero-metric">
+        <output id="withdrawalValue" dir="ltr">R$ 0,00</output>
+        <span id="effectiveShare" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="remainingLabel">Balance kept in FGTS after withdrawal</span>
+        <strong id="remainingValue" class="num" dir="ltr">R$ 0,00</strong>
+      </div>
+      <div class="hero-foot hero-foot-sub">
+        <span id="monthlyDepositLabel" class="muted">Monthly FGTS deposit (8%)</span>
+        <strong id="monthlyDepositValue" class="num accent-text" dir="ltr">R$ 0,00</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="num-grid">
+        <div class="field">
+          <label for="balance" class="label" data-text="balanceLabel">Current FGTS balance (BRL)</label>
+          <div class="stepper">
+            <button id="balanceDown" type="button" aria-label="-500">−500</button>
+            <input id="balance" type="number" inputmode="decimal" min="0" max="2000000" step="100" value="8000">
+            <button id="balanceUp" type="button" aria-label="+500">+500</button>
+          </div>
+          <input id="balanceRange" type="range" min="0" max="50000" step="100" value="8000" aria-label="Current FGTS balance slider">
+        </div>
+
+        <div class="field">
+          <label for="salary" class="label" data-text="salaryLabel">Gross monthly salary (BRL)</label>
+          <div class="stepper">
+            <button id="salaryDown" type="button" aria-label="-200">−200</button>
+            <input id="salary" type="number" inputmode="decimal" min="0" max="200000" step="50" value="5000">
+            <button id="salaryUp" type="button" aria-label="+200">+200</button>
+          </div>
+          <div class="pill-row" role="group" aria-label="Quick salary presets">
+            <button type="button" class="pill-sm" data-salary="1500">1.5k</button>
+            <button type="button" class="pill-sm" data-salary="3000">3k</button>
+            <button type="button" class="pill-sm" data-salary="5000">5k</button>
+            <button type="button" class="pill-sm" data-salary="8000">8k</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="months-head">
+          <label for="months" class="label" data-text="monthsLabel">Months until birthday</label>
+          <div class="pill-row" role="group" aria-label="Months presets">
+            <button type="button" class="pill-sm" data-months="0" data-text="monthNow">Now (0m)</button>
+            <button type="button" class="pill-sm" data-months="3">3m</button>
+            <button type="button" class="pill-sm" data-months="6">6m</button>
+            <button type="button" class="pill-sm" data-months="12">12m</button>
+          </div>
+        </div>
+        <div class="stepper months-stepper">
+          <button id="monthsDown" type="button" aria-label="-1">−1</button>
+          <input id="months" type="number" inputmode="numeric" min="0" max="12" step="1" value="6">
+          <button id="monthsUp" type="button" aria-label="+1">+1</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">12-Month FGTS Balance Projection</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-rescisao"></i><span data-text="legendRescisao">Saque-Rescisão</span></span>
+          <span class="leg-item"><i class="swatch swatch-aniversario"></i><span data-text="legendAniversario">Saque-Aniversário</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="fgtsSvg" viewBox="0 0 640 220" role="img" aria-label="12-month FGTS balance projection chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdProjBalance">Birthday balance</span>
+          <strong id="bdProjBalance" class="num" dir="ltr">R$ 0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdDepositsLabel">Deposits (6m)</span>
+          <strong id="bdDeposits" class="num" dir="ltr">R$ 0</strong>
+        </div>
+        <div class="bd-cell">
+          <span id="bdInterestLabel">Est. yield (6m)</span>
+          <strong id="bdInterest" class="num accent-text" dir="ltr">R$ 0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdFine40">40% dismissal fine</span>
+          <strong id="bdFine40" class="num" dir="ltr">R$ 0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card tiers-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="tiersHeading">Official 7-Tier Table (Caixa / Law 8.036)</h2>
+        <span class="muted" data-text="tiersHint">Tap any tier to preview</span>
+      </div>
+
+      <div class="tier-list" role="list">
+        <button type="button" class="tier-row" data-tier="1">
+          <span class="tier-num">1</span>
+          <span class="tier-range" data-text="tier1Range">Up to R$ 500.00</span>
+          <span class="tier-rate num">50%</span>
+          <span class="tier-fixed num">—</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="2">
+          <span class="tier-num">2</span>
+          <span class="tier-range" data-text="tier2Range">R$ 500.01 – 1,000</span>
+          <span class="tier-rate num">40%</span>
+          <span class="tier-fixed num">+ R$ 50</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="3">
+          <span class="tier-num">3</span>
+          <span class="tier-range" data-text="tier3Range">R$ 1,000.01 – 5,000</span>
+          <span class="tier-rate num">30%</span>
+          <span class="tier-fixed num">+ R$ 150</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="4">
+          <span class="tier-num">4</span>
+          <span class="tier-range" data-text="tier4Range">R$ 5,000.01 – 10,000</span>
+          <span class="tier-rate num">20%</span>
+          <span class="tier-fixed num">+ R$ 650</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="5">
+          <span class="tier-num">5</span>
+          <span class="tier-range" data-text="tier5Range">R$ 10,000.01 – 15,000</span>
+          <span class="tier-rate num">15%</span>
+          <span class="tier-fixed num">+ R$ 1,150</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="6">
+          <span class="tier-num">6</span>
+          <span class="tier-range" data-text="tier6Range">R$ 15,000.01 – 20,000</span>
+          <span class="tier-rate num">10%</span>
+          <span class="tier-fixed num">+ R$ 1,900</span>
+        </button>
+        <button type="button" class="tier-row" data-tier="7">
+          <span class="tier-num">7</span>
+          <span class="tier-range" data-text="tier7Range">Above R$ 20,000</span>
+          <span class="tier-rate num">5%</span>
+          <span class="tier-fixed num">+ R$ 2,900</span>
+        </button>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button">
+      <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+      <span data-text="share">Share</span>
+    </button>
+
+    <section class="help-section">
+      <h3 data-text="settingsHeading">Projection Settings</h3>
+      <span class="label" data-text="depositModeLabel">Monthly employer deposit rate</span>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-deposit="clt8" data-text="depositClt">8% · Standard CLT employee</button>
+        <button type="button" class="rule-btn" data-deposit="aprendiz2" data-text="depositAprendiz">2% · Jovem Aprendiz</button>
+      </div>
+      <span class="label" data-text="yieldModeLabel">Annual FGTS yield model</span>
+      <div class="rule-list" role="group">
+        <button type="button" class="rule-btn" data-yield="base" data-text="yieldBase">TR + 3% p.a. (~4.5% p.a. base)</button>
+        <button type="button" class="rule-btn" data-yield="profit" data-text="yieldProfit">With profit share (~6.9% p.a., 2025/26 ref.)</button>
+        <button type="button" class="rule-btn" data-yield="none" data-text="yieldNone">0% (deposits only)</button>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Country &amp; Official Sources (Brazil)</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="br-fgts-saque.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=br-fgts-saque&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
