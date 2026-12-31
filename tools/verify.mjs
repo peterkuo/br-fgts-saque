@@ -405,3 +405,97 @@ test('interactive controls with ids in index.html are wired in scripts', () => {
     assert.ok(wired, `Orphan <${tag} id="${id}"> in index.html is never referenced by any script`);
   }
 });
+
+test('single-engine LAW_META, reviewDue banner guard, and IEEE-754 HALF_UP fixes', () => {
+  assert.equal(calc.LAW_META.region, 'BR');
+  assert.equal(calc.LAW_META.effectiveFrom, '2020-01-01');
+  assert.equal(calc.LAW_META.effectiveTo, '2026-12-31');
+  assert.equal(calc.LAW_META.reviewDue, '2027-01-15');
+  assert.equal(calc.checkReviewDue(new Date('2027-01-15T12:00:00-03:00')).due, false);
+  assert.equal(calc.checkReviewDue(new Date('2027-01-16T12:00:00-03:00')).due, true);
+
+  // LAW-SPEC 5 ground-truth spot checks
+  assert.equal(calc.computeSaqueAniversario(8000).withdrawal, 2250);
+  assert.equal(calc.computeSaqueAniversario(500).withdrawal, 250);
+  assert.equal(calc.computeSaqueAniversario(3000).withdrawal, 1050);
+  assert.equal(calc.computeSaqueAniversario(30000).withdrawal, 4400);
+  assert.equal(calc.projectFgts({ balance: 8000, salary: 5000, monthsToBirthday: 0, depositMode: 'clt8', yieldMode: 'none' }).monthlyDeposit, 400);
+  assert.equal(calc.projectFgts({ balance: 8000, salary: 5000, monthsToBirthday: 0, depositMode: 'clt8', yieldMode: 'none' }).fine40, 3200);
+
+  // Exact BigInt HALF_UP fixes for legacy IEEE-754 float traps
+  assert.equal(calc.computeSaqueAniversario(10000.10).withdrawal, 2650.02);
+  assert.equal(calc.computeSaqueAniversario(1356623.90).withdrawal, 70731.20);
+  assert.equal(calc.projectFgts({ balance: 1000, salary: 5000, monthsToBirthday: 6, depositMode: 'aprendiz2', yieldMode: 'profit' }).saque.withdrawal, 642.71);
+  assert.equal(calc.projectFgts({ balance: 1242274.52, salary: 38833.71, monthsToBirthday: 5, depositMode: 'aprendiz2', yieldMode: 'base' }).saque.withdrawal, 66359.03);
+  assert.equal(calc.projectFgts({ balance: 1605395.15, salary: 108503.75, monthsToBirthday: 1, depositMode: 'aprendiz2', yieldMode: 'none' }).monthlyDeposit, 2170.08);
+});
+
+test('non-destructive v1 -> v2 storage migration and bidirectional rollback drill', () => {
+  const makeStore = (init = {}) => {
+    const map = new Map(Object.entries(init));
+    return {
+      getItem: k => map.has(k) ? map.get(k) : null,
+      setItem: (k, v) => map.set(k, String(v)),
+      removeItem: k => map.delete(k),
+      map
+    };
+  };
+
+  // 1. Corrupt v2 is preserved untouched (never overwritten from v1)
+  const corruptStore = makeStore({
+    [calc.STORAGE_KEYS.stateV1]: JSON.stringify({ schemaVersion: 1, balance: 12345, salary: 4000, monthsToBirthday: 3, depositMode: 'clt8', yieldMode: 'base' }),
+    [calc.STORAGE_KEYS.stateV2]: '{broken'
+  });
+  const cRes = calc.migrateState(corruptStore);
+  assert.equal(cRes.status, 'corrupt-v2-preserved');
+  assert.equal(corruptStore.getItem(calc.STORAGE_KEYS.stateV2), '{broken');
+
+  // 2. Future schema v3 is preserved untouched
+  const futureRaw = JSON.stringify({ schemaVersion: 3, balance: 999 });
+  const futureStore = makeStore({
+    [calc.STORAGE_KEYS.stateV1]: JSON.stringify({ schemaVersion: 1, balance: 12345, salary: 4000, monthsToBirthday: 3, depositMode: 'clt8', yieldMode: 'base' }),
+    [calc.STORAGE_KEYS.stateV2]: futureRaw
+  });
+  const fRes = calc.migrateState(futureStore);
+  assert.equal(fRes.status, 'unsupported-future-schema-preserved');
+  assert.equal(futureStore.getItem(calc.STORAGE_KEYS.stateV2), futureRaw);
+
+  // 3. Full bidirectional drill: v1 -> v2 -> edit -> rollback to v1 -> edit v1 -> re-upgrade v2
+  const v1Init = { schemaVersion: 1, balance: 15000, salary: 6000, monthsToBirthday: 4, depositMode: 'clt8', yieldMode: 'base' };
+  const store = makeStore({ [calc.STORAGE_KEYS.stateV1]: JSON.stringify(v1Init) });
+  const m1 = calc.migrateState(store);
+  assert.equal(m1.status, 'migrated');
+  assert.equal(m1.config.balance, 15000);
+  assert.deepEqual(JSON.parse(store.getItem(calc.STORAGE_KEYS.stateV1)), v1Init);
+
+  const v2Edit = { balance: 25000, salary: 7500, monthsToBirthday: 9, depositMode: 'aprendiz2', yieldMode: 'profit' };
+  calc.saveStateDual(store, v2Edit);
+  assert.deepEqual(JSON.parse(store.getItem(calc.STORAGE_KEYS.stateV2)), { schemaVersion: 2, ...v2Edit });
+  assert.deepEqual(JSON.parse(store.getItem(calc.STORAGE_KEYS.stateV1)), { schemaVersion: 1, ...v2Edit });
+
+  // Rollback simulation (drop v2, mutate on v1, re-upgrade)
+  store.removeItem(calc.STORAGE_KEYS.stateV2);
+  const v1RolledEdit = { schemaVersion: 1, balance: 27500, salary: 7500, monthsToBirthday: 2, depositMode: 'clt8', yieldMode: 'profit' };
+  store.setItem(calc.STORAGE_KEYS.stateV1, JSON.stringify(v1RolledEdit));
+  const m2 = calc.migrateState(store);
+  assert.equal(m2.status, 'migrated');
+  assert.equal(m2.config.balance, 27500);
+  assert.equal(m2.config.monthsToBirthday, 2);
+  assert.equal(m2.config.depositMode, 'clt8');
+});
+
+test('syncAmountRange anchors original step around arbitrary balance (e.g. 90000)', () => {
+  const code = 'function syncAmountRange' + read('app.js').split('function syncAmountRange')[1];
+  const fn = runInNewContext(code + '\nsyncAmountRange;', {});
+  const range = { min: '0', max: '50000', step: '100', value: '8000' };
+  fn(range, 90000, 0, 50000, 100);
+  assert.equal(Number(range.value), 90000);
+  assert.equal(Number(range.step), 100);
+  assert.equal(Number(range.min), 0);
+  assert.equal(Number(range.max), 90000);
+  fn(range, 89900, 0, 50000, 100);
+  assert.equal(Number(range.value), 89900);
+  assert.equal(Number(range.max), 90000);
+  fn(range, 90000, 0, 50000, 100);
+  assert.equal(Number(range.value), 90000);
+});

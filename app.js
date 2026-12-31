@@ -1,8 +1,13 @@
 'use strict';
 
 const el = id => document.getElementById(id);
-const storageKey = 'br-fgts-saque.language';
-const stateKey = 'br-fgts-saque.state.v1';
+const storageKey = STORAGE_KEYS.lang;
+const stateKey = STORAGE_KEYS.stateV1;
+const stateStorage = {
+  getItem(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  setItem(key, val) { try { localStorage.setItem(key, val); } catch {} },
+  removeItem(key) { try { localStorage.removeItem(key); } catch {} }
+};
 const language = el('language');
 const dialog = document.querySelector('dialog');
 const toast = el('toast');
@@ -49,23 +54,12 @@ function showToast(message, options = {}) {
 }
 
 function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
+  const result = migrateState(stateStorage, DEFAULT_STATE);
+  return result.config;
 }
 
 function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
+  saveStateDual(stateStorage, state);
 }
 
 let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
@@ -113,6 +107,10 @@ function translate() {
   }
   const moreApps = el('moreApps');
   if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const reviewNotice = el('reviewNotice');
+  if (reviewNotice) {
+    reviewNotice.hidden = !checkReviewDue().due;
+  }
   const fb = el('feedback');
   if (fb) {
     const ver = typeof RELEASE === 'string' ? RELEASE : '';
@@ -266,7 +264,7 @@ function render() {
   // Inputs sync (avoid overwriting active typing)
   const balInput = el('balance');
   if (document.activeElement !== balInput) balInput.value = String(state.balance);
-  el('balanceRange').value = String(Math.min(50000, state.balance));
+  syncAmountRange(el('balanceRange'), state.balance, 0, 50000, 100);
 
   const salInput = el('salary');
   if (document.activeElement !== salInput) salInput.value = String(state.salary);
@@ -502,3 +500,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

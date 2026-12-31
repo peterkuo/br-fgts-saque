@@ -1,0 +1,700 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "br-fgts-saque",
+  "cases": [
+    {
+      "id": "BR-FGTS-LAW-SPOT1-BAL8000-SAL5000",
+      "kind": "official-example",
+      "origin": "official-example",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "balance": "8000.00",
+        "salary": "5000.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "monthlyDepositCents": "40000",
+        "directSaqueCents": "225000",
+        "directFine40Cents": "320000",
+        "directSaqueTier": "4",
+        "saqueWithdrawalCents": "225000",
+        "saqueRemainingCents": "575000",
+        "fine40Cents": "320000",
+        "saqueTier": "4",
+        "effectiveRateBps": "2813"
+      },
+      "derivation": [
+        "monthlyDeposit = round_half_up(5000.00 * 0.08) = 400.00 BRL (40000 cents)",
+        "Tier 4 (5000.01..10000.00): 8000.00 * 0.20 + 650.00 = 2250.00 BRL (225000 cents)",
+        "remaining = 8000.00 - 2250.00 = 5750.00 BRL (575000 cents)",
+        "fine40 = 8000.00 * 0.40 = 3200.00 BRL (320000 cents)",
+        "effectiveRateBps = round_half_up(225000 * 10000 / 800000) = round_half_up(2812.5) = 2813"
+      ]
+    },
+    {
+      "id": "BR-FGTS-LAW-SPOT2-BAL500-TIER1",
+      "kind": "boundary",
+      "origin": "official-example",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "500.00",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "1",
+        "directSaqueCents": "25000",
+        "directRemainingCents": "25000",
+        "directFine40Cents": "20000"
+      },
+      "derivation": [
+        "Tier 1 (<= 500.00): 500.00 * 0.50 + 0.00 = 250.00 BRL (25000 cents)",
+        "remaining = 250.00 BRL; fine40 = 500.00 * 0.40 = 200.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-LAW-SPOT3-BAL3000-TIER3",
+      "kind": "official-example",
+      "origin": "official-example",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "3000.00",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "3",
+        "directSaqueCents": "105000",
+        "directRemainingCents": "195000",
+        "directFine40Cents": "120000"
+      },
+      "derivation": [
+        "Tier 3 (1000.01..5000.00): 3000.00 * 0.30 + 150.00 = 1050.00 BRL (105000 cents)"
+      ]
+    },
+    {
+      "id": "BR-FGTS-LAW-SPOT4-BAL30000-TIER7",
+      "kind": "official-example",
+      "origin": "official-example",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "30000.00",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "7",
+        "directSaqueCents": "440000",
+        "directRemainingCents": "2560000",
+        "directFine40Cents": "1200000"
+      },
+      "derivation": [
+        "Tier 7 (> 20000.00): 30000.00 * 0.05 + 2900.00 = 4400.00 BRL (440000 cents)"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-500-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "500.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "2",
+        "directSaqueCents": "25000",
+        "directRemainingCents": "25001"
+      },
+      "derivation": [
+        "500.01 enters Tier 2 (40% + R$50): 500.01 * 0.40 + 50 = 250.004 -> round_half_up = 250.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-1000-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "1000.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "3",
+        "directSaqueCents": "45000",
+        "directRemainingCents": "55001"
+      },
+      "derivation": [
+        "1000.01 enters Tier 3 (30% + R$150): 1000.01 * 0.30 + 150 = 450.003 -> round_half_up = 450.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-5000-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "5000.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "4",
+        "directSaqueCents": "165000",
+        "directRemainingCents": "335001"
+      },
+      "derivation": [
+        "5000.01 enters Tier 4 (20% + R$650): 5000.01 * 0.20 + 650 = 1650.002 -> round_half_up = 1650.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-10000-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "10000.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "5",
+        "directSaqueCents": "265000",
+        "directRemainingCents": "735001"
+      },
+      "derivation": [
+        "10000.01 enters Tier 5 (15% + R$1150): 10000.01 * 0.15 + 1150 = 2650.0015 -> round_half_up = 2650.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-15000-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "15000.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "6",
+        "directSaqueCents": "340000",
+        "directRemainingCents": "1160001"
+      },
+      "derivation": [
+        "15000.01 enters Tier 6 (10% + R$1900): 15000.01 * 0.10 + 1900 = 3400.001 -> round_half_up = 3400.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-BOUNDARY-20000-01",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "20000.01",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "7",
+        "directSaqueCents": "390000",
+        "directRemainingCents": "1610001"
+      },
+      "derivation": [
+        "20000.01 enters Tier 7 (5% + R$2900): 20000.01 * 0.05 + 2900 = 3900.0005 -> round_half_up = 3900.00 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-HALF-UP-TIER5-10000-10",
+      "kind": "rounding",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "10000.10",
+        "salary": "0.00",
+        "monthsToBirthday": "0",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueTier": "5",
+        "directSaqueCents": "265002",
+        "directRemainingCents": "735008"
+      },
+      "derivation": [
+        "Tier 5: 10000.10 * 0.15 + 1150 = 1500.015 + 1150 = 2650.015 -> exact HALF_UP = 2650.02 BRL (265002 cents)"
+      ]
+    },
+    {
+      "id": "BR-FGTS-ZERO-BAL-ZERO-SAL",
+      "kind": "edge",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1",
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "balance": "0.00",
+        "salary": "0.00",
+        "monthsToBirthday": "6",
+        "depositMode": "clt8",
+        "yieldMode": "base"
+      },
+      "expected": {
+        "monthlyDepositCents": "0",
+        "directSaqueCents": "0",
+        "directFine40Cents": "0",
+        "birthdayBalanceCents": "0",
+        "saqueWithdrawalCents": "0",
+        "saqueRemainingCents": "0",
+        "effectiveRateBps": "0",
+        "rescisaoEnd12Cents": "0",
+        "aniversarioEnd12Cents": "0"
+      },
+      "derivation": [
+        "Zero balance and zero salary produce zero deposit, interest, withdrawal, remaining, and fine."
+      ]
+    },
+    {
+      "id": "BR-FGTS-PROJ-NONE-6M",
+      "kind": "normal",
+      "origin": "historical-regression",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1",
+        "docs/LAW-SPEC.md#S2",
+        "tools/verify.mjs"
+      ],
+      "input": {
+        "balance": "6000.00",
+        "salary": "5000.00",
+        "monthsToBirthday": "6",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "monthlyDepositCents": "40000",
+        "totalDepositToBirthdayCents": "240000",
+        "totalInterestToBirthdayCents": "0",
+        "birthdayBalanceCents": "840000",
+        "saqueTier": "4",
+        "saqueWithdrawalCents": "233000",
+        "saqueRemainingCents": "607000",
+        "fine40Cents": "336000",
+        "rescisaoEnd12Cents": "1080000",
+        "aniversarioEnd12Cents": "847000"
+      },
+      "derivation": [
+        "monthlyDeposit = 5000.00 * 8% = 400.00",
+        "birthdayBalance (6m, 0%) = 6000.00 + 6 * 400.00 = 8400.00",
+        "Tier 4 withdrawal = 8400.00 * 20% + 650.00 = 2330.00; remaining = 6070.00",
+        "fine40 = 8400.00 * 40% = 3360.00",
+        "rescisaoEnd12 = 6000.00 + 12 * 400.00 = 10800.00",
+        "aniversarioEnd12 = 6070.00 + 6 * 400.00 = 8470.00"
+      ]
+    },
+    {
+      "id": "BR-FGTS-APRENDIZ-2PCT-1500",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "balance": "1000.00",
+        "salary": "1500.00",
+        "monthsToBirthday": "0",
+        "depositMode": "aprendiz2",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "monthlyDepositCents": "3000",
+        "depositRateBps": "200",
+        "directSaqueTier": "2",
+        "directSaqueCents": "45000",
+        "directRemainingCents": "55000",
+        "rescisaoEnd12Cents": "136000",
+        "aniversarioEnd12Cents": "91000"
+      },
+      "derivation": [
+        "Jovem Aprendiz 2% deposit: 1500.00 * 0.02 = 30.00 BRL/mo (3000 cents)",
+        "Tier 2 (<= 1000.00): 1000.00 * 0.40 + 50.00 = 450.00 BRL; remaining = 550.00 BRL",
+        "rescisaoEnd12 = 1000 + 12*30 = 1360.00; aniversarioEnd12 = 550 + 12*30 = 910.00"
+      ]
+    },
+    {
+      "id": "BR-FGTS-IEEE754-FIX-1-TIER3-1642-35",
+      "kind": "rounding-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "1000.00",
+        "salary": "5000.00",
+        "monthsToBirthday": "6",
+        "depositMode": "aprendiz2",
+        "yieldMode": "profit"
+      },
+      "expected": {
+        "birthdayBalanceCents": "164235",
+        "saqueWithdrawalCents": "64271",
+        "saqueRemainingCents": "99964"
+      },
+      "derivation": [
+        "At birthday (6m, profit 6.9% a.a., 2% deposit=100.00/mo), balance is 1642.35 BRL",
+        "Tier 3: 1642.35 * 0.30 + 150.00 = 492.705 + 150.00 = 642.705 -> exact HALF_UP = 642.71 BRL (legacy float returned 642.70)",
+        "remaining = 1642.35 - 642.71 = 999.64 BRL"
+      ]
+    },
+    {
+      "id": "BR-FGTS-IEEE754-FIX-2-TIER7-1269180-50",
+      "kind": "rounding-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "1242274.52",
+        "salary": "38833.71",
+        "monthsToBirthday": "5",
+        "depositMode": "aprendiz2",
+        "yieldMode": "base"
+      },
+      "expected": {
+        "birthdayBalanceCents": "126918050",
+        "saqueWithdrawalCents": "6635903",
+        "saqueRemainingCents": "120282147"
+      },
+      "derivation": [
+        "Tier 7: 1269180.50 * 0.05 + 2900.00 = 63459.025 + 2900.00 = 66359.025 -> exact HALF_UP = 66359.03 BRL (legacy float returned 66359.02)"
+      ]
+    },
+    {
+      "id": "BR-FGTS-IEEE754-FIX-3-TIER7-1356623-90",
+      "kind": "rounding-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S1"
+      ],
+      "input": {
+        "balance": "1356623.90",
+        "salary": "117821.09",
+        "monthsToBirthday": "2",
+        "depositMode": "clt8",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "directSaqueCents": "7073120",
+        "directRemainingCents": "128589270"
+      },
+      "derivation": [
+        "Tier 7: 1356623.90 * 0.05 + 2900.00 = 67831.195 + 2900.00 = 70731.195 -> exact HALF_UP = 70731.20 BRL (legacy float returned 70731.19)"
+      ]
+    },
+    {
+      "id": "BR-FGTS-IEEE754-FIX-4-APRENDIZ-108503-75",
+      "kind": "rounding-regression",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "br-fgts-2020-2026",
+      "evaluationDate": "2026-06-01",
+      "sourceRefs": [
+        "docs/LAW-SPEC.md#S2"
+      ],
+      "input": {
+        "balance": "1605395.15",
+        "salary": "108503.75",
+        "monthsToBirthday": "1",
+        "depositMode": "aprendiz2",
+        "yieldMode": "none"
+      },
+      "expected": {
+        "monthlyDepositCents": "217008",
+        "birthdayBalanceCents": "160756523",
+        "saqueRemainingCents": "152428697"
+      },
+      "derivation": [
+        "Aprendiz 2%: 108503.75 * 0.02 = 2170.075 -> exact HALF_UP = 2170.08 BRL (legacy float returned 2170.07)"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "BR-FGTS-AMOUNT-001: BRL balance with 2 decimal places, 0..2,000,000.00",
+      "digits": 2,
+      "decimal": ".",
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "200000000",
+      "grouped": [
+        "8,000.00",
+        800000
+      ],
+      "extra": [
+        [
+          "500.01",
+          50001
+        ],
+        [
+          "2000000.00",
+          200000000
+        ],
+        [
+          "2000000.01",
+          null
+        ],
+        [
+          "-100.00",
+          null
+        ],
+        [
+          "12.345",
+          null
+        ],
+        [
+          "８０００",
+          800000
+        ],
+        [
+          "0.01",
+          1
+        ]
+      ]
+    },
+    "fields": {
+      "balanceField": {
+        "basis": "BR-FGTS-FIELD-BAL-001: Invalid balance retracts withdrawal and recovers cleanly",
+        "field": "balance",
+        "outputId": "directSaqueCents",
+        "valid": [
+          "8000.00",
+          225000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "100.005",
+            null
+          ],
+          [
+            "2000000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "500.00",
+            25000
+          ],
+          [
+            "8,000.00",
+            225000
+          ]
+        ]
+      },
+      "salaryField": {
+        "basis": "BR-FGTS-FIELD-SAL-001: Invalid salary retracts monthly deposit and recovers cleanly",
+        "field": "salary",
+        "outputId": "monthlyDepositCents",
+        "valid": [
+          "5000.00",
+          40000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-50",
+            null
+          ],
+          [
+            "200000.01",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "5,000.00",
+            40000
+          ]
+        ]
+      },
+      "monthsField": {
+        "basis": "BR-FGTS-FIELD-MONTHS-001: Invalid birthday month retracts projection and recovers cleanly",
+        "field": "monthsToBirthday",
+        "outputId": "birthdayBalanceCents",
+        "valid": [
+          "0",
+          800000
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "13",
+            null
+          ],
+          [
+            "6.5",
+            null
+          ],
+          [
+            "0",
+            800000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "tier1To2Boundary": {
+        "basis": "BR-FGTS-TIER1-2: Caixa 7-tier transition at R$ 500.00 -> R$ 500.01",
+        "field": "balance",
+        "outputId": "directSaqueTier",
+        "before": [
+          "499.99",
+          "1"
+        ],
+        "at": [
+          "500.00",
+          "1"
+        ],
+        "after": [
+          "500.01",
+          "2"
+        ]
+      },
+      "tier6To7Boundary": {
+        "basis": "BR-FGTS-TIER6-7: Caixa 7-tier transition at R$ 20,000.00 -> R$ 20,000.01",
+        "field": "balance",
+        "outputId": "directSaqueTier",
+        "before": [
+          "19999.99",
+          "6"
+        ],
+        "at": [
+          "20000.00",
+          "6"
+        ],
+        "after": [
+          "20000.01",
+          "7"
+        ]
+      },
+      "tier5HalfUpBoundary": {
+        "basis": "BR-FGTS-HALFUP-TIER5: Exact HALF_UP rounding across R$ 10,000.10 (2650.015 -> 2650.02)",
+        "field": "balance",
+        "outputId": "directSaqueCents",
+        "before": [
+          "9999.90",
+          264998
+        ],
+        "at": [
+          "10000.00",
+          265000
+        ],
+        "after": [
+          "10000.10",
+          265002
+        ]
+      }
+    }
+  }
+}
