@@ -617,3 +617,23 @@ dialog #language { max-width: 100%; min-height: 44px; margin-block: 8px; }
   header .title-row { gap: 2px 6px; }
   header .title-row strong { font-size: 0.94rem; line-height: 1.15; }
 }
+
+/* Mobile 44px tap-target guardrail (WCAG / Verify Web App smoke) */
+@media (max-width: 860px) {
+  button,
+  select,
+  input[type="number"],
+  input[type="text"],
+  input[type="date"],
+  .icon-btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-sm,
+  .chip,
+  .chip-btn,
+  .chip-toggle {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
